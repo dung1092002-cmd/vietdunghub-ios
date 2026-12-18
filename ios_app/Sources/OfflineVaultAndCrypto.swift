@@ -18,24 +18,14 @@ struct StandaloneSeedBundle: Codable {
     var moldLessons: [EngineeringLessonItem]
 }
 
-struct PersonalTaskItem: Codable, Identifiable {
-    var id: String
-    var title: String
-    var category: String
-    var mission: String
-    var workDate: String
-    var notes: String
-    var done: Bool
-}
-
 struct CloudSyncPayload: Codable {
     let format: String
     let deviceId: String?
     let seq: Int
     let exportedAtUnix: Int
     let pcName: String
-    let tasks: [PersonalTaskItem]?
-    let deletedTaskIds: [String]?
+    let expenses: [PersonalExpenseItem]?
+    let deletedExpenseIds: [String]?
     let masteredTerms: [String]?
     let completedLessons: [String]?
     let papers: [ScientificPaperItem]?
@@ -52,13 +42,33 @@ struct SyncAuditEntry: Codable, Identifiable {
 struct LocalUserProgressState: Codable {
     var masteredTerms: Set<String> = []
     var completedLessonIds: Set<String> = []
-    var tasks: [PersonalTaskItem] = []
-    var deletedTaskIds: Set<String> = []
+    var expenses: [PersonalExpenseItem] = []
+    var deletedExpenseIds: Set<String> = []
     var localSeq: Int = 0
     var peerLastSeenSeq: [String: Int] = [:]
     var lastAppliedCloudSeq: Int = 0
     var lastCloudSyncSummary: String = ""
     var auditLog: [SyncAuditEntry] = []
+
+    enum CodingKeys: String, CodingKey {
+        case masteredTerms, completedLessonIds, expenses, deletedExpenseIds
+        case localSeq, peerLastSeenSeq, lastAppliedCloudSeq, lastCloudSyncSummary, auditLog
+    }
+
+    init() {}
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        masteredTerms = (try? c.decode(Set<String>.self, forKey: .masteredTerms)) ?? []
+        completedLessonIds = (try? c.decode(Set<String>.self, forKey: .completedLessonIds)) ?? []
+        expenses = (try? c.decode([PersonalExpenseItem].self, forKey: .expenses)) ?? []
+        deletedExpenseIds = (try? c.decode(Set<String>.self, forKey: .deletedExpenseIds)) ?? []
+        localSeq = (try? c.decode(Int.self, forKey: .localSeq)) ?? 0
+        peerLastSeenSeq = (try? c.decode([String: Int].self, forKey: .peerLastSeenSeq)) ?? [:]
+        lastAppliedCloudSeq = (try? c.decode(Int.self, forKey: .lastAppliedCloudSeq)) ?? 0
+        lastCloudSyncSummary = (try? c.decode(String.self, forKey: .lastCloudSyncSummary)) ?? ""
+        auditLog = (try? c.decode([SyncAuditEntry].self, forKey: .auditLog)) ?? []
+    }
 }
 
 // =========================================================================

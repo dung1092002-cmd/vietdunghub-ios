@@ -1,0 +1,478 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Việt Dũng Hub" />
+  <link rel="apple-touch-icon" href="./icon_1024.png" />
+  <link rel="manifest" href="./manifest.json" />
+  <title>Việt Dũng Hub — Cá Nhân (Không Cần Nhà Phát Triển)</title>
+  <style>
+    :root { --bg:#070e20; --card:#111c34; --card2:#162442; --line:#23355c; --txt:#f1f5f9; --sub:#94a3b8; --acc:#38bdf8; --btn:#2563eb; --ok:#22c55e; --bad:#ef4444; }
+    * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+    body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--txt); padding-bottom:84px; }
+    header { position:sticky; top:0; z-index:20; background:rgba(11,19,40,.92); backdrop-filter:blur(12px); border-bottom:1px solid var(--line); padding:12px 16px; display:flex; align-items:center; justify-content:space-between; }
+    header .brand { display:flex; align-items:center; gap:10px; font-weight:800; font-size:17px; }
+    header img { width:32px; height:32px; border-radius:8px; }
+    .badge { font-size:11px; background:#064e3b; color:#6ee7b7; padding:4px 8px; border-radius:999px; font-weight:700; }
+    main { max-width:980px; margin:0 auto; padding:14px; }
+    .tab-pane { display:none; }
+    .tab-pane.active { display:block; }
+    .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:14px; margin-bottom:12px; }
+    .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+    .grid3 { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+    .kpi { background:var(--card2); border:1px solid var(--line); border-radius:12px; padding:12px; }
+    .kpi small { color:var(--sub); font-size:11px; font-weight:700; display:block; }
+    .kpi b { font-size:16px; }
+    .inc { color:var(--ok); } .exp { color:var(--bad); }
+    button { background:var(--btn); color:#fff; border:none; border-radius:10px; padding:10px 14px; font-size:14px; font-weight:700; cursor:pointer; }
+    button.sec { background:var(--card2); border:1px solid var(--line); color:var(--txt); }
+    button.ok { background:#15803d; } button.bad { background:#b91c1c; }
+    input, select, textarea { width:100%; background:#0b1429; color:var(--txt); border:1px solid var(--line); border-radius:10px; padding:10px 12px; font-size:14px; font-family:inherit; }
+    textarea { min-height:92px; resize:vertical; }
+    .seg { display:flex; gap:6px; margin-bottom:12px; overflow-x:auto; }
+    .seg button { background:var(--card2); border:1px solid var(--line); color:var(--sub); padding:8px 12px; white-space:nowrap; }
+    .seg button.active { background:var(--btn); color:#fff; border-color:var(--btn); }
+    .flash { text-align:center; padding:26px 18px; background:var(--card2); border-radius:16px; border:1px solid var(--line); cursor:pointer; margin:10px 0; }
+    .flash .term { font-size:32px; font-weight:800; }
+    .flash .ipa { color:var(--acc); font-size:16px; margin:6px 0; }
+    .bilingual { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+    @media(max-width:720px){ .bilingual{grid-template-columns:1fr;} .grid3{grid-template-columns:1fr;} }
+    .tx-item { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:10px 0; border-bottom:1px solid var(--line); }
+    .tx-item:last-child { border-bottom:none; }
+    nav.bottom { position:fixed; bottom:0; left:0; right:0; z-index:30; background:rgba(11,19,40,.96); backdrop-filter:blur(12px); border-top:1px solid var(--line); display:grid; grid-template-columns:repeat(4,1fr); padding:8px 6px calc(8px + env(safe-area-inset-bottom)); gap:4px; }
+    nav.bottom button { background:transparent; color:var(--sub); font-size:11px; padding:6px 4px; border-radius:10px; display:flex; flex-direction:column; align-items:center; gap:3px; }
+    nav.bottom button.active { background:rgba(37,99,235,.22); color:#60a5fa; }
+    nav.bottom button span.ic { font-size:19px; }
+    .chat-msg { padding:10px 12px; border-radius:12px; margin-bottom:8px; white-space:pre-wrap; line-height:1.45; }
+    .chat-u { background:rgba(37,99,235,.25); border:1px solid #2563eb; }
+    .chat-a { background:var(--card2); border:1px solid var(--line); }
+    .muted { color:var(--sub); font-size:12px; }
+  </style>
+</head>
+<body>
+<header>
+  <div class="brand"><img src="./icon_1024.png" alt="VD" /><span>Việt Dũng Hub</span></div>
+  <div class="badge">Không cần Developer Mode</div>
+</header>
+
+<main>
+  <!-- TAB 1: HỌC TẬP OFFLINE -->
+  <section id="tab-learn" class="tab-pane active">
+    <div class="seg">
+      <button class="active" onclick="setLearnSub(0,this)">Từ Vựng 90N</button>
+      <button onclick="setLearnSub(1,this)">Bài Đọc Song Ngữ</button>
+      <button onclick="setLearnSub(2,this)">Máy &amp; Khuôn (60)</button>
+    </div>
+
+    <div id="learn-0" class="card">
+      <div class="row" style="justify-content:space-between">
+        <div class="row"><button class="sec" onclick="changeDay(-1)">«</button><b id="dayLabel">Ngày 1/90</b><button class="sec" onclick="changeDay(1)">»</button></div>
+        <span class="inc" style="font-weight:700" id="masteredCount">Đã thuộc: 0 từ</span>
+      </div>
+      <div class="flash" onclick="flipCard()">
+        <div class="muted" id="fcMeta">Chạm để lật thẻ</div>
+        <div class="term" id="fcTerm">Đang nạp...</div>
+        <div class="ipa" id="fcIpa"></div>
+        <div id="fcBack" style="display:none;margin-top:12px;border-top:1px solid var(--line);padding-top:12px">
+          <div style="font-size:20px;font-weight:800;color:var(--ok)" id="fcVi"></div>
+          <div style="margin-top:6px" id="fcExEn"></div>
+          <div class="muted" id="fcExVi"></div>
+        </div>
+      </div>
+      <div class="row" style="justify-content:center">
+        <button class="sec" onclick="stepCard(-1)">« Trước</button>
+        <button onclick="speakCurrent()">🔊 Nghe</button>
+        <button class="ok" onclick="toggleMastered()">✓ Đã thuộc</button>
+        <button class="sec" onclick="stepCard(1)">Tiếp »</button>
+      </div>
+    </div>
+
+    <div id="learn-1" class="card" style="display:none">
+      <div class="row" style="margin-bottom:10px">
+        <select id="paperSelect" onchange="renderPaper()" style="flex:1"></select>
+        <button class="sec" id="btnHideVi" onclick="togglePaperVi()">Ẩn Bản Dịch</button>
+      </div>
+      <h3 id="paperTitleEn" style="margin:6px 0"></h3>
+      <div style="color:var(--acc);font-size:13px;margin-bottom:10px" id="paperTitleVi"></div>
+      <div id="paperBody"></div>
+    </div>
+
+    <div id="learn-2" class="card" style="display:none">
+      <div class="seg">
+        <button class="active" id="engBtn1" onclick="showEngTrack(1)">Thiết Kế Máy &amp; JIG (30)</button>
+        <button id="engBtn2" onclick="showEngTrack(2)">Thiết Kế Khuôn (30)</button>
+      </div>
+      <select id="engSelect" onchange="renderEngLesson()" style="margin-bottom:10px"></select>
+      <div id="engDetail" style="white-space:pre-wrap;line-height:1.55;font-size:14px"></div>
+    </div>
+  </section>
+
+  <!-- TAB 2: AI RIÊNG ĐỘC LẬP -->
+  <section id="tab-ai" class="tab-pane">
+    <div class="card">
+      <div class="row" style="justify-content:space-between;margin-bottom:8px">
+        <b>✨ AI Riêng Độc Lập (Gemini / OpenAI)</b>
+        <button class="sec" onclick="toggleAiCfg()">⚙ API Key</button>
+      </div>
+      <div id="aiCfgBox" style="display:none;margin-bottom:10px">
+        <select id="aiProv" style="margin-bottom:8px">
+          <option value="gemini">Google Gemini (gemini-2.5-flash)</option>
+          <option value="openai">OpenAI / DeepSeek / Groq</option>
+        </select>
+        <input id="aiKey" type="password" placeholder="Dán API Key (AIza... hoặc sk-...)" style="margin-bottom:8px" />
+        <input id="aiModel" placeholder="Tên model (mặc định: gemini-2.5-flash)" style="margin-bottom:8px" />
+        <button class="ok" onclick="saveAiCfg()">Lưu trên thiết bị này</button>
+      </div>
+      <div id="aiChat" style="max-height:52vh;overflow-y:auto;margin-bottom:10px"></div>
+      <textarea id="aiPrompt" placeholder="Hỏi tiếng Anh, chấm bài Writing IELTS hoặc công thức Cơ khí/Khuôn..."></textarea>
+      <div class="row" style="margin-top:8px;justify-content:space-between">
+        <button class="sec" onclick="clearAiChat()">Xóa chat</button>
+        <button onclick="sendAi()">Gửi AI »</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: THU CHI HẰNG NGÀY + TỰ ĐỘNG PHÂN TÍCH NGÂN HÀNG -->
+  <section id="tab-exp" class="tab-pane">
+    <div class="grid3" style="margin-bottom:12px">
+      <div class="kpi"><small>THU THÁNG NÀY</small><b class="inc" id="kpiInc">+0 đ</b></div>
+      <div class="kpi"><small>CHI THÁNG NÀY</small><b class="exp" id="kpiExp">-0 đ</b></div>
+      <div class="kpi"><small>CÂN ĐỐI</small><b id="kpiBal" style="color:var(--acc)">0 đ</b></div>
+    </div>
+
+    <div class="card">
+      <b>⚡ Tự Động Nhận Thông Báo Ngân Hàng (VCB, TCB, MB, BIDV, MoMo...)</b>
+      <p class="muted" style="margin:6px 0">Dán tin nhắn cộng/trừ tiền từ ngân hàng vào ô dưới (hỗ trợ dán nhiều dòng cùng lúc), hoặc dùng Phím tắt iOS mở URL: <code>?bank=[Nội dung tin nhắn]</code> để tự ghi ngay cả khi <b>TẮT Chế độ Nhà phát triển</b>!</p>
+      <textarea id="bankText" placeholder="VD: SD TK 1234567890 -150,000VND luc 19-12-2026. ND: GRABFOOD"></textarea>
+      <div class="row" style="margin-top:8px">
+        <button class="ok" onclick="parseAndAddBank()">Phân tích &amp; Tự ghi sổ</button>
+        <button class="sec" onclick="toggleManualExp()">+ Nhập thủ công</button>
+      </div>
+      <div id="manualExpBox" style="display:none;margin-top:12px;border-top:1px solid var(--line);padding-top:12px">
+        <div class="row" style="margin-bottom:8px">
+          <select id="mType" style="flex:1"><option value="0">Khoản Chi (-)</option><option value="1">Khoản Thu (+)</option></select>
+          <input id="mAmt" type="number" placeholder="Số tiền (VND)" style="flex:1" />
+        </div>
+        <div class="row" style="margin-bottom:8px">
+          <input id="mCat" placeholder="Danh mục (Ăn uống, Di chuyển, Lương...)" style="flex:1" />
+          <input id="mNote" placeholder="Ghi chú" style="flex:1" />
+        </div>
+        <button onclick="addManualExp()">Lưu khoản Thu / Chi</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row" style="justify-content:space-between;margin-bottom:8px">
+        <b>Lịch Sử Thu Chi Hằng Ngày</b>
+        <select id="expFilter" onchange="renderExpenses()" style="width:auto">
+          <option value="all">Tất cả</option>
+          <option value="inc">Khoản Thu (+)</option>
+          <option value="exp">Khoản Chi (-)</option>
+        </select>
+      </div>
+      <div id="expList"><div class="muted">Chưa có giao dịch nào.</div></div>
+    </div>
+  </section>
+
+  <!-- TAB 4: CẬP NHẬT MÃ HÓA GOOGLE DRIVE (UPDATE VIETDUNG) -->
+  <section id="tab-sync" class="tab-pane">
+    <div class="card">
+      <b>☁ Cập Nhật An Toàn Từ Thư Mục <code>UPDATE VIETDUNG</code> (Google Drive)</b>
+      <p class="muted">Dữ liệu được mã hóa quân sự <b>AES-256-CBC + HMAC-SHA256</b>. Giải mã trực tiếp ngay trong trình duyệt Safari trên iPad/iPhone — <b>không qua máy chủ trung gian nào</b>!</p>
+      <input id="cloudKey" type="password" placeholder="Dán Khóa Giải Mã Drive (24 ký tự trên PC)" style="margin-bottom:8px" oninput="localStorage.setItem('vdhub_ck',this.value)" />
+      <label style="display:block;margin:8px 0 4px" class="muted">Chọn tệp <code>pc_state.vdupk</code> hoặc <code>vdhub_secure_update.vdupk</code> từ Google Drive:</label>
+      <input id="vdupkFile" type="file" accept=".vdupk,*/*" onchange="importVdupkFile(this)" />
+      <div id="syncStatus" class="muted" style="margin-top:10px"></div>
+    </div>
+
+    <div class="card">
+      <b>📱 Cách dùng toàn màn hình KHÔNG CẦN Chế Độ Nhà Phát Triển</b>
+      <ol style="color:var(--sub);font-size:13px;line-height:1.65;padding-left:18px;margin:8px 0 0">
+        <li>Mở trang web này bằng <b>Safari</b> trên iPhone hoặc iPad.</li>
+        <li>Bấm nút <b>Chia sẻ (ô vuông có mũi tên lên)</b> → chọn <b>Thêm vào Màn hình chính (Add to Home Screen)</b>.</li>
+        <li>Giờ bạn có thể vào <i>Cài đặt → Quyền riêng tư &amp; Bảo mật → Chế độ nhà phát triển</i> và <b>TẮT HẲN</b> đi — biểu tượng <b>Việt Dũng Hub</b> vẫn chạy toàn màn hình, dùng Offline vĩnh viễn và <b>không bao giờ hết hạn 7 ngày!</b></li>
+      </ol>
+    </div>
+  </section>
+</main>
+
+<nav class="bottom">
+  <button class="active" onclick="openTab('tab-learn',this)"><span class="ic">📚</span>Học Tập</button>
+  <button onclick="openTab('tab-ai',this)"><span class="ic">✨</span>AI Riêng</button>
+  <button onclick="openTab('tab-exp',this)"><span class="ic">💰</span>Thu Chi</button>
+  <button onclick="openTab('tab-sync',this)"><span class="ic">☁️</span>Cập Nhật</button>
+</nav>
+
+<script>
+const LS_STATE = 'vdhub_pwa_state_v3';
+const LS_AI = 'vdhub_pwa_ai_v3';
+let SEED = null, day = 1, cardIdx = 0, flipped = false, showVi = true, engTrack = 1;
+let STATE = JSON.parse(localStorage.getItem(LS_STATE) || '{"mastered":[],"lessons":[],"expenses":[]}');
+let CHAT = JSON.parse(localStorage.getItem(LS_AI) || '[]');
+
+function saveState(){ localStorage.setItem(LS_STATE, JSON.stringify(STATE)); }
+function fmtVnd(n){ return Number(n||0).toLocaleString('vi-VN') + ' đ'; }
+
+function openTab(id, btn){
+  document.querySelectorAll('.tab-pane').forEach(p=>p.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.querySelectorAll('nav.bottom button').forEach(b=>b.classList.remove('active'));
+  if(btn) btn.classList.add('active');
+}
+function setLearnSub(i, btn){
+  [0,1,2].forEach(k=>document.getElementById('learn-'+k).style.display=(k===i?'block':'none'));
+  btn.parentElement.querySelectorAll('button').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+async function init(){
+  document.getElementById('cloudKey').value = localStorage.getItem('vdhub_ck') || '';
+  document.getElementById('aiProv').value = localStorage.getItem('vdhub_ai_prov') || 'gemini';
+  document.getElementById('aiKey').value = localStorage.getItem('vdhub_ai_key') || '';
+  document.getElementById('aiModel').value = localStorage.getItem('vdhub_ai_model') || 'gemini-2.5-flash';
+  renderAiChat();
+  renderExpenses();
+
+  // Auto-parse bank notification passed via URL ?bank=... (iOS Shortcuts Automation, Zero Developer Mode!)
+  const params = new URLSearchParams(location.search);
+  const bankParam = params.get('bank') || params.get('text');
+  if (bankParam) {
+    const added = addBankTextInternal(bankParam);
+    openTab('tab-exp', document.querySelectorAll('nav.bottom button')[2]);
+    if (added > 0) alert('✓ Đã tự động ghi nhận ' + added + ' giao dịch ngân hàng!');
+  }
+
+  try {
+    const res = await fetch('./standalone_seed.json');
+    SEED = await res.json();
+    renderVocab();
+    populatePapers();
+    showEngTrack(1);
+  } catch (e) {
+    document.getElementById('fcTerm').textContent = 'Không nạp được dữ liệu Offline';
+  }
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(()=>{});
+}
+
+function getDayWords(){
+  if(!SEED || !SEED.vocabDays) return [];
+  const d = SEED.vocabDays.find(x=>x.day===day);
+  return d ? d.words : [];
+}
+function changeDay(delta){ day = Math.max(1, Math.min(90, day+delta)); cardIdx=0; flipped=false; renderVocab(); }
+function stepCard(delta){ const w=getDayWords(); if(!w.length) return; cardIdx=(cardIdx+delta+w.length)%w.length; flipped=false; renderVocab(); }
+function flipCard(){ flipped=!flipped; document.getElementById('fcBack').style.display=flipped?'block':'none'; }
+function renderVocab(){
+  document.getElementById('dayLabel').textContent = 'Ngày '+day+'/90';
+  document.getElementById('masteredCount').textContent = 'Đã thuộc: '+STATE.mastered.length+' từ';
+  const words = getDayWords();
+  if(!words.length) return;
+  const w = words[cardIdx % words.length];
+  const isM = STATE.mastered.includes(w.term.toLowerCase());
+  document.getElementById('fcMeta').textContent = 'Thẻ '+(cardIdx+1)+'/'+words.length+' • '+w.pos+' • '+w.cefr+(isM?' • ✓ ĐÃ THUỘC':'');
+  document.getElementById('fcTerm').textContent = w.term;
+  document.getElementById('fcIpa').textContent = w.ipa;
+  document.getElementById('fcVi').textContent = w.meaningVi;
+  document.getElementById('fcExEn').textContent = w.exampleEn || '';
+  document.getElementById('fcExVi').textContent = w.exampleVi || '';
+  document.getElementById('fcBack').style.display = flipped ? 'block' : 'none';
+}
+function toggleMastered(){
+  const w = getDayWords()[cardIdx]; if(!w) return;
+  const k = w.term.toLowerCase();
+  if(STATE.mastered.includes(k)) STATE.mastered = STATE.mastered.filter(x=>x!==k);
+  else STATE.mastered.push(k);
+  saveState(); stepCard(1);
+}
+function speakCurrent(){
+  const w = getDayWords()[cardIdx]; if(!w || !('speechSynthesis' in window)) return;
+  const u = new SpeechSynthesisUtterance(w.term); u.lang='en-GB'; u.rate=0.9; speechSynthesis.cancel(); speechSynthesis.speak(u);
+}
+
+function populatePapers(){
+  const sel = document.getElementById('paperSelect');
+  sel.innerHTML = (SEED.papers||[]).map((p,i)=>`<option value="${i}">${p.titleVi||p.titleEn}</option>`).join('');
+  renderPaper();
+}
+function togglePaperVi(){ showVi=!showVi; document.getElementById('btnHideVi').textContent=showVi?'Ẩn Bản Dịch':'Hiện Bản Dịch'; renderPaper(); }
+function renderPaper(){
+  const p = (SEED.papers||[])[+document.getElementById('paperSelect').value||0]; if(!p) return;
+  document.getElementById('paperTitleEn').textContent = p.titleEn;
+  document.getElementById('paperTitleVi').textContent = (p.titleVi||'')+' • '+(p.journal||'');
+  document.getElementById('paperBody').innerHTML = (p.paragraphsEn||[]).map((en,i)=>{
+    const vi = (p.paragraphsVi||[])[i]||'';
+    return showVi
+      ? `<div class="bilingual" style="margin-bottom:10px;background:var(--card2);padding:10px;border-radius:12px"><div>[P${i+1}] ${en}</div><div style="color:var(--sub)">${vi}</div></div>`
+      : `<div style="margin-bottom:10px;background:var(--card2);padding:10px;border-radius:12px">[P${i+1}] ${en}</div>`;
+  }).join('');
+}
+
+function showEngTrack(tr){
+  engTrack = tr;
+  document.getElementById('engBtn1').classList.toggle('active',tr===1);
+  document.getElementById('engBtn2').classList.toggle('active',tr===2);
+  const list = tr===1 ? (SEED.machineLessons||[]) : (SEED.moldLessons||[]);
+  document.getElementById('engSelect').innerHTML = list.map((l,i)=>`<option value="${i}">Bài ${l.day}: ${l.title}</option>`).join('');
+  renderEngLesson();
+}
+function renderEngLesson(){
+  const list = engTrack===1 ? (SEED.machineLessons||[]) : (SEED.moldLessons||[]);
+  const l = list[+document.getElementById('engSelect').value||0]; if(!l) return;
+  document.getElementById('engDetail').textContent = l.goal + '\n\n' + (l.theory||'');
+}
+
+// ---------- BANK NOTIFICATION PARSER ----------
+function detectBank(low){
+  const map=[['vietcombank','Vietcombank'],['vcb','Vietcombank'],['techcombank','Techcombank'],['tcb','Techcombank'],['mbbank','MB Bank'],['mb bank','MB Bank'],['bidv','BIDV'],['vietinbank','VietinBank'],['acb','ACB'],['tpbank','TPBank'],['vpbank','VPBank'],['agribank','Agribank'],['sacombank','Sacombank'],['vib','VIB'],['cake','Cake'],['momo','MoMo'],['zalopay','ZaloPay']];
+  for(const [k,v] of map) if(low.includes(k)) return v;
+  return 'Ngân hàng';
+}
+function detectCat(low,isInc){
+  if(isInc) return /luong|lương|salary|thuong|thưởng/.test(low)?'Lương & Thưởng':(/hoan|refund/.test(low)?'Hoàn tiền':'Thu nhập khác');
+  if(/grabfood|shopeefood|highlands|phuc long|cafe|coffee|tra sua|cơm|phở|winmart|circle k/.test(low)) return 'Ăn uống';
+  if(/grab|xang|xăng|petrolimex|ve xe|gui xe|vetc|epass|vietjet/.test(low)) return 'Di chuyển';
+  if(/shopee|lazada|tiki|tiktok|mua sam|cellphones/.test(low)) return 'Mua sắm';
+  if(/evn|dien|nước|internet|fpt|viettel|vnpt|thue nha/.test(low)) return 'Hóa đơn & Nhà';
+  if(/hoc|học|sach|sách|ielts|course/.test(low)) return 'Học tập';
+  return 'Chi tiêu khác';
+}
+function parseBankLine(raw){
+  const text = (raw||'').replace(/\s+/g,' ').trim(); if(!text) return null;
+  const low = text.toLowerCase();
+  let isIncome = null, amount = 0;
+  const sm = text.match(/([+\-−])\s*(\d{1,3}(?:[.,]\d{3})+|\d{4,12})\s*(?:VND|VNĐ|đ|d\b)?/i);
+  if(sm){ isIncome = sm[1]==='+'; amount = parseInt(sm[2].replace(/\D/g,''),10)||0; }
+  else {
+    const pm = text.match(/(\d{1,3}(?:[.,]\d{3})+|\d{4,12})\s*(?:VND|VNĐ|đ)\b/i);
+    if(pm) amount = parseInt(pm[1].replace(/\D/g,''),10)||0;
+  }
+  if(amount<=0) return null;
+  if(isIncome===null) isIncome = /nhận tiền|vừa nhận|cộng|chuyển đến|ghi có|hoàn tiền|lương/.test(low);
+  const nd = text.match(/(?:ND|Noi dung|Nội dung|Ref)\s*[:\-]\s*(.+)$/i);
+  const note = (nd ? nd[1] : text).trim().slice(0,140);
+  const key = (isIncome?'+':'-')+'|'+amount+'|'+low.slice(0,60);
+  return { id:'bnk_'+btoa(unescape(encodeURIComponent(key))).slice(0,16), timestampUnix:Math.floor(Date.now()/1000), dateKey:new Date().toISOString().slice(0,10), isIncome, amountVnd:amount, bankName:detectBank(low), category:detectCat(low,isIncome), note, dedupHash:key };
+}
+function addBankTextInternal(txt){
+  const lines = txt.split(/\r?\n/); let added=0;
+  for(const l of lines){
+    const item = parseBankLine(l);
+    if(item && !STATE.expenses.some(e=>e.dedupHash===item.dedupHash || e.id===item.id)){ STATE.expenses.unshift(item); added++; }
+  }
+  if(added>0){ saveState(); renderExpenses(); }
+  return added;
+}
+function parseAndAddBank(){
+  const t = document.getElementById('bankText').value;
+  const n = addBankTextInternal(t);
+  document.getElementById('bankText').value = '';
+  alert(n>0 ? ('✓ Đã tự ghi nhận '+n+' giao dịch ngân hàng!') : 'Không tìm thấy số tiền hợp lệ hoặc giao dịch đã tồn tại.');
+}
+function toggleManualExp(){ const b=document.getElementById('manualExpBox'); b.style.display=b.style.display==='none'?'block':'none'; }
+function addManualExp(){
+  const amt = parseInt(document.getElementById('mAmt').value,10)||0; if(amt<=0) return;
+  const isIncome = document.getElementById('mType').value==='1';
+  STATE.expenses.unshift({ id:'m_'+Date.now(), timestampUnix:Math.floor(Date.now()/1000), dateKey:new Date().toISOString().slice(0,10), isIncome, amountVnd:amt, category:document.getElementById('mCat').value||'Khác', bankName:'Thủ công', note:document.getElementById('mNote').value||'', dedupHash:'' });
+  document.getElementById('mAmt').value=''; document.getElementById('mNote').value='';
+  saveState(); renderExpenses();
+}
+function delExp(id){ STATE.expenses = STATE.expenses.filter(e=>e.id!==id); saveState(); renderExpenses(); }
+function renderExpenses(){
+  const ym = new Date().toISOString().slice(0,7);
+  const inc = STATE.expenses.filter(e=>e.isIncome && (e.dateKey||'').startsWith(ym)).reduce((a,b)=>a+b.amountVnd,0);
+  const exp = STATE.expenses.filter(e=>!e.isIncome && (e.dateKey||'').startsWith(ym)).reduce((a,b)=>a+b.amountVnd,0);
+  document.getElementById('kpiInc').textContent = '+'+fmtVnd(inc);
+  document.getElementById('kpiExp').textContent = '-'+fmtVnd(exp);
+  document.getElementById('kpiBal').textContent = fmtVnd(inc-exp);
+  const flt = document.getElementById('expFilter').value;
+  const list = STATE.expenses.filter(e=>flt==='all'||(flt==='inc'&&e.isIncome)||(flt==='exp'&&!e.isIncome));
+  document.getElementById('expList').innerHTML = list.length ? list.map(e=>`
+    <div class="tx-item">
+      <div><div style="font-weight:700">${e.note||e.category}</div><div class="muted">${e.category} • ${e.bankName||''} • ${e.dateKey}</div></div>
+      <div style="text-align:right"><div class="${e.isIncome?'inc':'exp'}" style="font-weight:800">${e.isIncome?'+':'-'}${fmtVnd(e.amountVnd)}</div><a href="#" onclick="delExp('${e.id}');return false" style="color:var(--sub);font-size:11px">Xóa</a></div>
+    </div>`).join('') : '<div class="muted">Chưa có giao dịch nào.</div>';
+}
+
+// ---------- AI RIÊNG ----------
+function toggleAiCfg(){ const b=document.getElementById('aiCfgBox'); b.style.display=b.style.display==='none'?'block':'none'; }
+function saveAiCfg(){
+  localStorage.setItem('vdhub_ai_prov',document.getElementById('aiProv').value);
+  localStorage.setItem('vdhub_ai_key',document.getElementById('aiKey').value.trim());
+  localStorage.setItem('vdhub_ai_model',document.getElementById('aiModel').value.trim()||'gemini-2.5-flash');
+  toggleAiCfg();
+}
+function clearAiChat(){ CHAT=[]; localStorage.setItem(LS_AI,'[]'); renderAiChat(); }
+function renderAiChat(){
+  document.getElementById('aiChat').innerHTML = CHAT.map(m=>`<div class="chat-msg ${m.r==='u'?'chat-u':'chat-a'}">${m.t}</div>`).join('');
+}
+async function sendAi(){
+  const txt = document.getElementById('aiPrompt').value.trim();
+  const key = (localStorage.getItem('vdhub_ai_key')||'').trim();
+  const prov = localStorage.getItem('vdhub_ai_prov')||'gemini';
+  const model = localStorage.getItem('vdhub_ai_model')||'gemini-2.5-flash';
+  if(!txt) return; if(!key){ toggleAiCfg(); return; }
+  document.getElementById('aiPrompt').value='';
+  CHAT.push({r:'u',t:txt}); renderAiChat();
+  try {
+    let reply = '';
+    if(prov==='gemini'){
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`,{
+        method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{role:'user',parts:[{text:txt}]}]})
+      });
+      const j = await res.json();
+      reply = j?.candidates?.[0]?.content?.parts?.[0]?.text || JSON.stringify(j);
+    } else {
+      const res = await fetch('https://api.openai.com/v1/chat/completions',{
+        method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},
+        body:JSON.stringify({model,messages:[{role:'user',content:txt}]})
+      });
+      const j = await res.json();
+      reply = j?.choices?.[0]?.message?.content || JSON.stringify(j);
+    }
+    CHAT.push({r:'a',t:reply});
+  } catch(e){ CHAT.push({r:'a',t:'Lỗi kết nối AI: '+e.message}); }
+  localStorage.setItem(LS_AI, JSON.stringify(CHAT.slice(-40)));
+  renderAiChat();
+}
+
+// ---------- WEB CRYPTO AES-256-CBC + HMAC-SHA256 (.VDUPK) ----------
+async function deriveKey(secret, salt, domain){
+  const enc = new TextEncoder();
+  const seed = new Uint8Array(enc.encode(domain).length + 1 + salt.length + 1 + enc.encode(secret).length);
+  let p=0; const d=enc.encode(domain), s=enc.encode(secret);
+  seed.set(d,p); p+=d.length; seed[p++]=0; seed.set(salt,p); p+=salt.length; seed[p++]=0; seed.set(s,p);
+  let h = new Uint8Array(await crypto.subtle.digest('SHA-256', seed));
+  const buf = new Uint8Array(32 + salt.length); buf.set(salt, 32);
+  for(let r=1;r<20000;r++){ buf.set(h,0); h = new Uint8Array(await crypto.subtle.digest('SHA-256', buf)); }
+  return h;
+}
+async function importVdupkFile(input){
+  const file = input.files && input.files[0]; if(!file) return;
+  const secret = (document.getElementById('cloudKey').value||'').trim();
+  const st = document.getElementById('syncStatus');
+  if(!secret){ st.textContent='⚠ Hãy nhập Khóa Giải Mã Drive 24 ký tự trước.'; return; }
+  try {
+    const raw = new Uint8Array(await file.arrayBuffer());
+    const salt = raw.slice(8,24), iv = raw.slice(24,40), preMac = raw.slice(0, raw.length-32), tag = raw.slice(raw.length-32), cipher = raw.slice(40, raw.length-32);
+    const kMacRaw = await deriveKey(secret, salt, 'VDHUB-HMAC-SHA256-MAC-V1');
+    const kEncRaw = await deriveKey(secret, salt, 'VDHUB-AES256-CBC-ENC-V1');
+    const macKey = await crypto.subtle.importKey('raw', kMacRaw, {name:'HMAC',hash:'SHA-256'}, false, ['verify']);
+    const ok = await crypto.subtle.verify('HMAC', macKey, tag, preMac);
+    if(!ok) throw new Error('Sai khóa hoặc tệp bị chỉnh sửa (HMAC-SHA256 FAIL)!');
+    const encKey = await crypto.subtle.importKey('raw', kEncRaw, {name:'AES-CBC'}, false, ['decrypt']);
+    const plain = await crypto.subtle.decrypt({name:'AES-CBC',iv}, encKey, cipher);
+    const data = JSON.parse(new TextDecoder().decode(plain));
+    (data.masteredTerms||[]).forEach(t=>{ const k=t.toLowerCase(); if(!STATE.mastered.includes(k)) STATE.mastered.push(k); });
+    (data.expenses||[]).forEach(e=>{ if(!STATE.expenses.some(x=>x.id===e.id || (e.dedupHash && x.dedupHash===e.dedupHash))) STATE.expenses.push(e); });
+    saveState(); renderVocab(); renderExpenses();
+    st.innerHTML = `<span class="inc">✓ Đã giải mã &amp; hợp nhất gói #${data.seq}: ${STATE.mastered.length} từ thuộc, ${STATE.expenses.length} giao dịch thu chi!</span>`;
+  } catch(err){ st.innerHTML = `<span class="exp">⚠ ${err.message}</span>`; }
+}
+
+init();
+</script>
+</body>
+</html>

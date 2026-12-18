@@ -38,8 +38,8 @@ final class AppState: ObservableObject {
     @Published var syncScopeLearning: Bool {
         didSet { UserDefaults.standard.set(syncScopeLearning, forKey: "vdhub_scope_learning") }
     }
-    @Published var syncScopeTasks: Bool {
-        didSet { UserDefaults.standard.set(syncScopeTasks, forKey: "vdhub_scope_tasks") }
+    @Published var syncScopeExpenses: Bool {
+        didSet { UserDefaults.standard.set(syncScopeExpenses, forKey: "vdhub_scope_expenses") }
     }
     @Published var syncScopePapers: Bool {
         didSet { UserDefaults.standard.set(syncScopePapers, forKey: "vdhub_scope_papers") }
@@ -75,7 +75,7 @@ final class AppState: ObservableObject {
         self.isUnlocked = !bio
         self.autoSyncEnabled = UserDefaults.standard.object(forKey: "vdhub_auto_sync_enabled") == nil ? true : UserDefaults.standard.bool(forKey: "vdhub_auto_sync_enabled")
         self.syncScopeLearning = UserDefaults.standard.object(forKey: "vdhub_scope_learning") == nil ? true : UserDefaults.standard.bool(forKey: "vdhub_scope_learning")
-        self.syncScopeTasks = UserDefaults.standard.object(forKey: "vdhub_scope_tasks") == nil ? true : UserDefaults.standard.bool(forKey: "vdhub_scope_tasks")
+        self.syncScopeExpenses = UserDefaults.standard.object(forKey: "vdhub_scope_expenses") == nil ? true : UserDefaults.standard.bool(forKey: "vdhub_scope_expenses")
         self.syncScopePapers = UserDefaults.standard.object(forKey: "vdhub_scope_papers") == nil ? true : UserDefaults.standard.bool(forKey: "vdhub_scope_papers")
         self.hasSyncFolder = AutoSyncFolderManager.shared.hasAuthorizedFolder
 
@@ -177,38 +177,55 @@ final class AppState: ObservableObject {
         }
     }
 
-    // MARK: - Standalone Tasks Management
-    func addPersonalTask(title: String, category: String, mission: String, notes: String) {
+    // MARK: - Personal Income & Expense Management (Zero Work Tasks!)
+    func addManualExpense(isIncome: Bool, amountVnd: Int64, category: String, bankName: String, note: String) {
         let fmt = DateFormatter()
-        fmt.dateFormat = "dd/MM/yyyy"
-        let item = PersonalTaskItem(
+        fmt.dateFormat = "yyyy-MM-dd"
+        let item = PersonalExpenseItem(
             id: UUID().uuidString,
-            title: title,
-            category: category.isEmpty ? "Cá nhân" : category,
-            mission: mission,
-            workDate: fmt.string(from: Date()),
-            notes: notes,
-            done: false
+            timestampUnix: Int(Date().timeIntervalSince1970),
+            dateKey: fmt.string(from: Date()),
+            isIncome: isIncome,
+            amountVnd: amountVnd,
+            category: category,
+            bankName: bankName,
+            note: note,
+            source: "manual",
+            dedupHash: ""
         )
-        localState.tasks.insert(item, at: 0)
+        localState.expenses.insert(item, at: 0)
         saveLocalUserState()
+        if autoSyncEnabled { Task { await performAutoSyncAllChannels() } }
     }
 
-    func toggleTaskDone(id: String) {
-        if let idx = localState.tasks.firstIndex(where: { $0.id == id }) {
-            localState.tasks[idx].done.toggle()
+    func importBankAlertsText(_ rawText: String) -> Int {
+        let parsed = BankAlertParser.parseBatch(rawText)
+        guard !parsed.isEmpty else { return 0 }
+        var seenIds = Set(localState.expenses.map { $0.id })
+        var seenHashes = Set(localState.expenses.map { $0.dedupHash }.filter { !$0.isEmpty })
+        var added = 0
+        for p in parsed {
+            if localState.deletedExpenseIds.contains(p.id) { continue }
+            if seenIds.contains(p.id) || (!p.dedupHash.isEmpty && seenHashes.contains(p.dedupHash)) { continue }
+            localState.expenses.insert(p, at: 0)
+            seenIds.insert(p.id)
+            if !p.dedupHash.isEmpty { seenHashes.insert(p.dedupHash) }
+            added += 1
+        }
+        if added > 0 {
+            appendAudit(source: "Ngân hàng", summary: "✓ Tự động ghi nhận +\(added) giao dịch cộng/trừ tiền.", ok: true)
             saveLocalUserState()
+            if autoSyncEnabled { Task { await performAutoSyncAllChannels() } }
         }
+        return added
     }
 
-    func deleteTasks(ids: [String]) {
+    func deleteExpenses(ids: [String]) {
         let set = Set(ids)
-        for id in set { localState.deletedTaskIds.insert(id) }
-        localState.tasks.removeAll { set.contains($0.id) }
+        for id in set { localState.deletedExpenseIds.insert(id) }
+        localState.expenses.removeAll { set.contains($0.id) }
         saveLocalUserState()
-        if autoSyncEnabled {
-            Task { await performAutoSyncAllChannels() }
-        }
+        if autoSyncEnabled { Task { await performAutoSyncAllChannels() } }
     }
 
     // MARK: - Zero-Knowledge 3-Device Auto-Sync (PC <-> iPhone <-> iPad)
@@ -234,13 +251,13 @@ final class AppState: ObservableObject {
         localState.localSeq += 1
         saveLocalUserState()
         return CloudSyncPayload(
-            format: "VDHUB_CLOUD_SYNC_V2",
+            format: "VDHUB_PERSONAL_SYNC_V3",
             deviceId: deviceId,
             seq: localState.localSeq,
             exportedAtUnix: Int(Date().timeIntervalSince1970),
             pcName: UIDevice.current.name,
-            tasks: syncScopeTasks ? localState.tasks : nil,
-            deletedTaskIds: syncScopeTasks ? Array(localState.deletedTaskIds) : nil,
+            expenses: syncScopeExpenses ? localState.expenses : nil,
+            deletedExpenseIds: syncScopeExpenses ? Array(localState.deletedExpenseIds) : nil,
             masteredTerms: syncScopeLearning ? Array(localState.masteredTerms) : nil,
             completedLessons: syncScopeLearning ? Array(localState.completedLessonIds) : nil,
             papers: syncScopePapers ? seedBundle?.papers : nil
@@ -309,7 +326,7 @@ final class AppState: ObservableObject {
 
         var addedVocab = 0
         var addedLessons = 0
-        var mergedTasks = 0
+        var addedExpenses = 0
 
         if syncScopeLearning {
             if let terms = payload.masteredTerms {
@@ -325,25 +342,22 @@ final class AppState: ObservableObject {
             }
         }
 
-        if syncScopeTasks {
-            if let dels = payload.deletedTaskIds {
-                for d in dels { localState.deletedTaskIds.insert(d) }
-                localState.tasks.removeAll { localState.deletedTaskIds.contains($0.id) }
+        if syncScopeExpenses {
+            if let dels = payload.deletedExpenseIds {
+                for d in dels { localState.deletedExpenseIds.insert(d) }
+                localState.expenses.removeAll { localState.deletedExpenseIds.contains($0.id) }
             }
-            if let pcTasks = payload.tasks {
-                var existingIds = Set(localState.tasks.map { $0.id })
-                for pt in pcTasks {
-                    if localState.deletedTaskIds.contains(pt.id) { continue }
-                    if let idx = localState.tasks.firstIndex(where: { $0.id == pt.id }) {
-                        if localState.tasks[idx].done != pt.done || localState.tasks[idx].title != pt.title {
-                            localState.tasks[idx] = pt
-                            mergedTasks += 1
-                        }
-                    } else if !existingIds.contains(pt.id) {
-                        localState.tasks.append(pt)
-                        existingIds.insert(pt.id)
-                        mergedTasks += 1
-                    }
+            if let incoming = payload.expenses {
+                var seenIds = Set(localState.expenses.map { $0.id })
+                var seenHashes = Set(localState.expenses.map { $0.dedupHash }.filter { !$0.isEmpty })
+                for pe in incoming {
+                    if localState.deletedExpenseIds.contains(pe.id) { continue }
+                    if seenIds.contains(pe.id) { continue }
+                    if !pe.dedupHash.isEmpty && seenHashes.contains(pe.dedupHash) { continue }
+                    localState.expenses.append(pe)
+                    seenIds.insert(pe.id)
+                    if !pe.dedupHash.isEmpty { seenHashes.insert(pe.dedupHash) }
+                    addedExpenses += 1
                 }
             }
         }
@@ -357,7 +371,7 @@ final class AppState: ObservableObject {
             localState.peerLastSeenSeq[peerId] = payload.seq
             localState.lastAppliedCloudSeq = max(localState.lastAppliedCloudSeq, payload.seq)
         }
-        let summary = "✓ Đồng bộ \(sourceLabel) (#\(payload.seq)): +\(addedVocab) từ, +\(addedLessons) bài, \(mergedTasks) việc."
+        let summary = "✓ Đồng bộ \(sourceLabel) (#\(payload.seq)): +\(addedVocab) từ, +\(addedLessons) bài, +\(addedExpenses) thu chi."
         localState.lastCloudSyncSummary = summary
         appendAudit(source: sourceLabel, summary: summary, ok: true)
         saveLocalUserState()
@@ -390,15 +404,19 @@ final class AppState: ObservableObject {
             if let lids = payload.completedLessons {
                 for l in lids { localState.completedLessonIds.insert(l) }
             }
-            if let pcTasks = payload.tasks {
-                var existingIds = Set(localState.tasks.map { $0.id })
-                for pt in pcTasks {
-                    if let idx = localState.tasks.firstIndex(where: { $0.id == pt.id }) {
-                        localState.tasks[idx] = pt
-                    } else if !existingIds.contains(pt.id) {
-                        localState.tasks.append(pt)
-                        existingIds.insert(pt.id)
-                    }
+            if let dels = payload.deletedExpenseIds {
+                for d in dels { localState.deletedExpenseIds.insert(d) }
+                localState.expenses.removeAll { localState.deletedExpenseIds.contains($0.id) }
+            }
+            if let incoming = payload.expenses {
+                var seenIds = Set(localState.expenses.map { $0.id })
+                var seenHashes = Set(localState.expenses.map { $0.dedupHash }.filter { !$0.isEmpty })
+                for pe in incoming {
+                    if localState.deletedExpenseIds.contains(pe.id) || seenIds.contains(pe.id) { continue }
+                    if !pe.dedupHash.isEmpty && seenHashes.contains(pe.dedupHash) { continue }
+                    localState.expenses.append(pe)
+                    seenIds.insert(pe.id)
+                    if !pe.dedupHash.isEmpty { seenHashes.insert(pe.dedupHash) }
                 }
             }
             if let newPapers = payload.papers, !newPapers.isEmpty, var seed = seedBundle {
@@ -408,7 +426,7 @@ final class AppState: ObservableObject {
 
             localState.lastAppliedCloudSeq = payload.seq
             let dateStr = DateFormatter.localizedString(from: Date(timeIntervalSince1970: TimeInterval(payload.exportedAtUnix)), dateStyle: .short, timeStyle: .short)
-            let summary = "✓ Đã cập nhật gói mã hóa #\(payload.seq) từ \(payload.pcName) (\(dateStr)): \(localState.masteredTerms.count) từ thuộc, \(localState.tasks.count) công việc, \(seedBundle?.papers.count ?? 0) bài báo."
+            let summary = "✓ Đã cập nhật gói mã hóa #\(payload.seq) từ \(payload.pcName) (\(dateStr)): \(localState.masteredTerms.count) từ thuộc, \(localState.expenses.count) giao dịch thu chi, \(seedBundle?.papers.count ?? 0) bài báo."
             localState.lastCloudSyncSummary = summary
             saveLocalUserState()
             rebuildActiveLearningBundle(day: currentDay)

@@ -29,8 +29,8 @@ struct PairingAndSettingsView: View {
                     Toggle(isOn: $appState.syncScopeLearning) {
                         Text("Quyền đồng bộ: Từ vựng & Bài học")
                     }
-                    Toggle(isOn: $appState.syncScopeTasks) {
-                        Text("Quyền đồng bộ: Công việc & Ghi chú")
+                    Toggle(isOn: $appState.syncScopeExpenses) {
+                        Text("Quyền đồng bộ: Thu Chi cá nhân")
                     }
                     Toggle(isOn: $appState.syncScopePapers) {
                         Text("Quyền đồng bộ: Bài báo khoa học")
@@ -42,7 +42,7 @@ struct PairingAndSettingsView: View {
                         Label(
                             appState.hasSyncFolder
                                 ? "✓ Đã cấp quyền DUY NHẤT thư mục Drive (Đổi thư mục...)"
-                                : "Chọn 1 thư mục Google Drive (VietDungHub_Sync)",
+                                : "Chọn 1 thư mục Google Drive (UPDATE VIETDUNG)",
                             systemImage: "folder.badge.person.crop"
                         )
                     }

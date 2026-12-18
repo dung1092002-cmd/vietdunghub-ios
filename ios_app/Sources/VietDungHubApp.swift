@@ -51,6 +51,14 @@ struct VietDungHubApp: App {
                     appState.unlockWithBiometrics()
                 }
             }
+            .onOpenURL { url in
+                // Handle iOS Shortcuts Automation: vietdunghub://bank?text=...
+                guard url.scheme?.lowercased() == "vietdunghub",
+                      url.host?.lowercased() == "bank",
+                      let comp = URLComponents(url: url, resolvingAgainstBaseURL: false),
+                      let raw = comp.queryItems?.first(where: { $0.name == "text" })?.value else { return }
+                _ = appState.importBankAlertsText(raw)
+            }
         }
     }
 }
@@ -58,7 +66,7 @@ struct VietDungHubApp: App {
 enum AppTab: String, CaseIterable, Identifiable {
     case learning = "Học Tập"
     case ai = "AI Riêng"
-    case tasks = "Công Việc"
+    case expenses = "Thu Chi"
     case remote = "Điều Khiển PC"
     case modules = "Mở Rộng OTA"
     case connection = "Drive & PC"
@@ -69,7 +77,7 @@ enum AppTab: String, CaseIterable, Identifiable {
         switch self {
         case .learning: return "book.fill"
         case .ai: return "sparkles"
-        case .tasks: return "checklist"
+        case .expenses: return "banknote.fill"
         case .remote: return "desktopcomputer"
         case .modules: return "square.grid.2x2.fill"
         case .connection: return "icloud.and.arrow.down.fill"
@@ -147,8 +155,8 @@ struct RootContainerView: View {
             LearningHubView()
         case .ai:
             IndependentAiStudioView()
-        case .tasks:
-            StandaloneTasksView()
+        case .expenses:
+            ExpenseTrackerView()
         case .remote:
             RemoteDesktopView()
         case .modules:

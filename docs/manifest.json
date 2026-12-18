@@ -1,0 +1,17 @@
+{
+  "name": "Việt Dũng Hub — Cá Nhân",
+  "short_name": "Việt Dũng Hub",
+  "description": "App cá nhân độc lập trên iPad & iPhone: Học Tiếng Anh, Cơ Khí, AI Riêng & Thu Chi Ngân Hàng (Không cần Chế độ Nhà Phát Triển)",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#070E20",
+  "theme_color": "#0F172A",
+  "icons": [
+    {
+      "src": "./icon_1024.png",
+      "sizes": "1024x1024",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
