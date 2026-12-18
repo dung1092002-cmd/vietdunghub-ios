@@ -1,0 +1,85 @@
+name: Build & Publish VietDungHub iOS / iPadOS (.ipa)
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - master
+    paths:
+      - 'ios_app/**'
+      - '.github/workflows/build-ios-ipa.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  build-ipa:
+    runs-on: macos-15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode Project
+        working-directory: ios_app
+        run: xcodegen generate
+
+      - name: Build Unsigned Release App (iPhone + iPad Universal • Standalone + AI + Cloud Crypto)
+        working-directory: ios_app
+        run: |
+          xcodebuild \
+            -project VietDungHubMobile.xcodeproj \
+            -scheme VietDungHubMobile \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            AD_HOC_CODE_SIGNING_ALLOWED=YES \
+            build
+
+      - name: Package VietDungHubMobile.ipa & Generate SHA-256 Checksum
+        working-directory: ios_app
+        run: |
+          mkdir -p dist/Payload
+          cp -R build/Build/Products/Release-iphoneos/VietDungHubMobile.app dist/Payload/
+          cd dist
+          zip -r -9 -q VietDungHubMobile.ipa Payload
+          rm -rf Payload
+          shasum -a 256 VietDungHubMobile.ipa > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          ls -lh VietDungHubMobile.ipa
+
+      - name: Upload Build Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: VietDungHubMobile-iOS-iPadOS-IPA
+          path: |
+            ios_app/dist/VietDungHubMobile.ipa
+            ios_app/dist/SHA256SUMS.txt
+          retention-days: 90
+
+      - name: Publish Direct Download Release (VietDungHubMobile.ipa)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        working-directory: ios_app/dist
+        run: |
+          SHA_VAL=$(cat SHA256SUMS.txt | awk '{print $1}')
+          NOTES="### 📱 Việt Dũng Hub v2.0 — Bản Độc Lập Cho iPad & iPhone (.ipa)
+          - **Dùng độc lập 100% không cần bật máy tính**: Tích hợp sẵn 90 Ngày Từ vựng Oxford 3000, Từ điển Cambridge 51.177 từ Offline, 36+ Bài báo khoa học song ngữ 2 cột, 60 Sổ tay Thiết kế Máy/JIG & Khuôn, và Quản lý Công việc.
+          - **Kết nối AI riêng trực tiếp trên iPad**: Hỗ trợ Google Gemini & OpenAI/DeepSeek/Groq lưu khóa trong Apple Hardware Keychain.
+          - **Cập nhật bảo mật kép**: Qua máy tính (LAN / Tailscale HMAC-SHA256) hoặc qua **Google Drive mã hóa quân sự AES-256 + HMAC-SHA256 (.vdupk)**.
+          - **Mã kiểm tra toàn vẹn SHA-256**: \`${SHA_VAL}\`"
+
+          if gh release view v2.0.0 >/dev/null 2>&1; then
+            gh release upload v2.0.0 VietDungHubMobile.ipa SHA256SUMS.txt --clobber
+            gh release edit v2.0.0 --notes "$NOTES"
+          else
+            gh release create v2.0.0 VietDungHubMobile.ipa SHA256SUMS.txt \
+              --title "Việt Dũng Hub v2.0 (iPad & iPhone Standalone .IPA)" \
+              --notes "$NOTES"
+          fi

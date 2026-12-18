@@ -1,0 +1,11 @@
+# Ignore everything except ios_app, .github, and README.md
+HubData/
+*.exe
+*.pdb
+*.vdupk
+*.dat
+*.old_exe
+.DS_Store
+build/
+dist/
+*.xcodeproj/
