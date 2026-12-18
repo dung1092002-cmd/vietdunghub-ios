@@ -30,21 +30,35 @@ struct PersonalTaskItem: Codable, Identifiable {
 
 struct CloudSyncPayload: Codable {
     let format: String
+    let deviceId: String?
     let seq: Int
     let exportedAtUnix: Int
     let pcName: String
     let tasks: [PersonalTaskItem]?
+    let deletedTaskIds: [String]?
     let masteredTerms: [String]?
     let completedLessons: [String]?
     let papers: [ScientificPaperItem]?
+}
+
+struct SyncAuditEntry: Codable, Identifiable {
+    let id: String
+    let timestamp: Date
+    let source: String
+    let summary: String
+    let ok: Bool
 }
 
 struct LocalUserProgressState: Codable {
     var masteredTerms: Set<String> = []
     var completedLessonIds: Set<String> = []
     var tasks: [PersonalTaskItem] = []
+    var deletedTaskIds: Set<String> = []
+    var localSeq: Int = 0
+    var peerLastSeenSeq: [String: Int] = [:]
     var lastAppliedCloudSeq: Int = 0
     var lastCloudSyncSummary: String = ""
+    var auditLog: [SyncAuditEntry] = []
 }
 
 // =========================================================================
@@ -311,5 +325,60 @@ enum VdupkCloudCrypto {
 
         let plainData = Data(bytes: outBytes, count: outLength)
         return try JSONDecoder().decode(CloudSyncPayload.self, from: plainData)
+    }
+
+    /// Encrypt-then-MAC (VDUPK001 + 16B Salt + 16B IV + AES-256-CBC-PKCS7 + 32B HMAC-SHA256)
+    /// 100% compatible with PC C# EncryptedCloudDriveService.DecryptBundleVdupk!
+    static func encryptVdupk(payload: CloudSyncPayload, secret: String) throws -> Data {
+        let trimmed = secret.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else {
+            throw NSError(domain: "VDHubCrypto", code: 10, userInfo: [NSLocalizedDescriptionKey: "Chưa có Khóa Giải Mã Cloud 256-bit."])
+        }
+        let plainData = try JSONEncoder().encode(payload)
+        var saltBytes = [UInt8](repeating: 0, count: saltSize)
+        var ivBytes = [UInt8](repeating: 0, count: ivSize)
+        guard SecRandomCopyBytes(kSecRandomDefault, saltSize, &saltBytes) == errSecSuccess,
+              SecRandomCopyBytes(kSecRandomDefault, ivSize, &ivBytes) == errSecSuccess else {
+            throw NSError(domain: "VDHubCrypto", code: 11, userInfo: [NSLocalizedDescriptionKey: "Không sinh được số ngẫu nhiên CSPRNG."])
+        }
+        let salt = Data(saltBytes)
+        let iv = Data(ivBytes)
+
+        let kEnc = deriveDomainKey256(secret: trimmed, salt: salt, domainLabel: "VDHUB-AES256-CBC-ENC-V1")
+        let kMac = deriveDomainKey256(secret: trimmed, salt: salt, domainLabel: "VDHUB-HMAC-SHA256-MAC-V1")
+
+        var outLength: Int = 0
+        var outBytes = [UInt8](repeating: 0, count: plainData.count + kCCBlockSizeAES128)
+        let status = kEnc.withUnsafeBytes { keyPtr in
+            iv.withUnsafeBytes { ivPtr in
+                plainData.withUnsafeBytes { plainPtr in
+                    CCCrypt(
+                        CCOperation(kCCEncrypt),
+                        CCAlgorithm(kCCAlgorithmAES),
+                        CCOptions(kCCOptionPKCS7Padding),
+                        keyPtr.baseAddress, kCCKeySizeAES256,
+                        ivPtr.baseAddress,
+                        plainPtr.baseAddress, plainData.count,
+                        &outBytes, outBytes.count,
+                        &outLength
+                    )
+                }
+            }
+        }
+        guard status == kCCSuccess else {
+            throw NSError(domain: "VDHubCrypto", code: Int(status), userInfo: [NSLocalizedDescriptionKey: "Mã hóa AES-256 thất bại (\(status))."])
+        }
+
+        let cipherData = Data(bytes: outBytes, count: outLength)
+        var output = Data(capacity: 8 + saltSize + ivSize + cipherData.count + macSize)
+        output.append(contentsOf: magic)
+        output.append(salt)
+        output.append(iv)
+        output.append(cipherData)
+
+        let macKey = SymmetricKey(data: kMac)
+        let tag = HMAC<SHA256>.authenticationCode(for: output, using: macKey)
+        output.append(contentsOf: tag)
+        return output
     }
 }

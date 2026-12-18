@@ -13,6 +13,7 @@ struct PairingAndSettingsView: View {
 
     @State private var showQrScanner: Bool = false
     @State private var showFileImporter: Bool = false
+    @State private var showFolderPicker: Bool = false
     @State private var isBusy: Bool = false
     @State private var alertText: String = ""
     @State private var showAlert: Bool = false
@@ -20,7 +21,58 @@ struct PairingAndSettingsView: View {
     var body: some View {
         NavigationStack {
             Form {
-                // 1. ENCRYPTED GOOGLE DRIVE UPDATE (WORKS WITHOUT PC TURNED ON!)
+                // 1. ZERO-KNOWLEDGE AUTO-SYNC (PC <-> iPhone <-> iPad)
+                Section("🔄 Tự Động Đồng Bộ 3 Thiết Bị (PC ↔ iPhone ↔ iPad • Zero-Knowledge)") {
+                    Toggle(isOn: $appState.autoSyncEnabled) {
+                        Label("Tự động đồng bộ ngầm khi mở App", systemImage: "arrow.triangle.2.circlepath.circle.fill")
+                    }
+                    Toggle(isOn: $appState.syncScopeLearning) {
+                        Text("Quyền đồng bộ: Từ vựng & Bài học")
+                    }
+                    Toggle(isOn: $appState.syncScopeTasks) {
+                        Text("Quyền đồng bộ: Công việc & Ghi chú")
+                    }
+                    Toggle(isOn: $appState.syncScopePapers) {
+                        Text("Quyền đồng bộ: Bài báo khoa học")
+                    }
+
+                    Button {
+                        showFolderPicker = true
+                    } label: {
+                        Label(
+                            appState.hasSyncFolder
+                                ? "✓ Đã cấp quyền DUY NHẤT thư mục Drive (Đổi thư mục...)"
+                                : "Chọn 1 thư mục Google Drive (VietDungHub_Sync)",
+                            systemImage: "folder.badge.person.crop"
+                        )
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(appState.hasSyncFolder ? .green : .blue)
+
+                    if appState.hasSyncFolder {
+                        HStack {
+                            Button("🔄 Đồng Bộ Ngay") {
+                                isBusy = true
+                                Task {
+                                    await appState.performAutoSyncAllChannels()
+                                    isBusy = false
+                                }
+                            }
+                            .buttonStyle(.bordered)
+                            Spacer()
+                            Button("Thu hồi quyền thư mục", role: .destructive) {
+                                appState.revokeSyncFolder()
+                            }
+                            .font(.caption)
+                        }
+                    }
+
+                    Text("Thiết bị này: \(appState.deviceId) • Chỉ truy cập đúng thư mục đã chọn (KHÔNG đọc Ảnh, Danh bạ, Vị trí, hay tệp cá nhân khác).")
+                        .font(.caption2)
+                        .foregroundColor(.secondary)
+                }
+
+                // 2. ENCRYPTED GOOGLE DRIVE UPDATE (WORKS WITHOUT PC TURNED ON!)
                 Section("☁ Cập Nhật Bảo Mật Từ Google Drive (AES-256 + HMAC-SHA256 • Khi Tắt PC)") {
                     SecureField("Khóa Giải Mã Drive 24 ký tự (Tự nhận khi quét QR hoặc dán tay)", text: $cloudKeyInput)
                         .autocorrectionDisabled()
@@ -137,6 +189,27 @@ struct PairingAndSettingsView: View {
                         Label("Hủy Ghép Đôi PC & Xóa Token Khỏi Keychain", systemImage: "trash")
                     }
                 }
+
+                if !appState.localState.auditLog.isEmpty {
+                    Section("Nhật Ký Kiểm Định Đồng Bộ (Sync Audit Log)") {
+                        ForEach(appState.localState.auditLog.prefix(8)) { entry in
+                            VStack(alignment: .leading, spacing: 2) {
+                                HStack {
+                                    Text(entry.ok ? "✓" : "⚠")
+                                        .foregroundColor(entry.ok ? .green : .red)
+                                    Text(entry.source).font(.caption.bold())
+                                    Spacer()
+                                    Text(entry.timestamp, style: .time)
+                                        .font(.caption2)
+                                        .foregroundColor(.secondary)
+                                }
+                                Text(entry.summary)
+                                    .font(.caption2)
+                                    .foregroundColor(.secondary)
+                            }
+                        }
+                    }
+                }
             }
             .navigationTitle("Cập Nhật Drive & Kết Nối PC")
             .onAppear {
@@ -149,6 +222,12 @@ struct PairingAndSettingsView: View {
                 QrScannerSheet { scanned in
                     showQrScanner = false
                     handleQrPayload(scanned)
+                }
+            }
+            .sheet(isPresented: $showFolderPicker) {
+                SyncFolderPickerSheet { url in
+                    showFolderPicker = false
+                    _ = appState.authorizeSyncFolder(url)
                 }
             }
             .fileImporter(
