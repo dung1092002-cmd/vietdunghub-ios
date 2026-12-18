@@ -1,0 +1,160 @@
+import SwiftUI
+
+@main
+struct VietDungHubApp: App {
+    @StateObject private var appState = AppState()
+    @Environment(\.scenePhase) private var scenePhase
+
+    var body: some Scene {
+        WindowGroup {
+            ZStack {
+                RootContainerView()
+                    .environmentObject(appState)
+                    .blur(radius: (appState.requireBiometricLock && !appState.isUnlocked) ? 18 : 0)
+                    .disabled(appState.requireBiometricLock && !appState.isUnlocked)
+
+                if appState.requireBiometricLock && !appState.isUnlocked {
+                    VStack(spacing: 18) {
+                        Image(systemName: "lock.shield.fill")
+                            .font(.system(size: 56))
+                            .foregroundColor(.blue)
+                        Text("Việt Dũng Hub Đang Khóa Bảo Mật")
+                            .font(.title2.bold())
+                        Text("Xác thực Face ID / Touch ID hoặc mật mã iPad để mở ứng dụng.")
+                            .font(.subheadline)
+                            .foregroundColor(.secondary)
+                            .multilineTextAlignment(.center)
+                            .padding(.horizontal, 32)
+                        Button {
+                            appState.unlockWithBiometrics()
+                        } label: {
+                            Label("Mở Khóa Bằng Face ID / Touch ID", systemImage: "faceid")
+                                .font(.headline)
+                                .padding(.horizontal, 12)
+                        }
+                        .buttonStyle(.borderedProminent)
+                    }
+                    .padding(28)
+                    .background(.ultraThickMaterial)
+                    .cornerRadius(24)
+                    .shadow(radius: 16)
+                    .padding()
+                }
+            }
+            .onAppear {
+                appState.autoReconnectOnLaunch()
+            }
+            .onChange(of: scenePhase) { newPhase in
+                if newPhase == .background {
+                    appState.lockIfRequired()
+                } else if newPhase == .active && appState.requireBiometricLock && !appState.isUnlocked {
+                    appState.unlockWithBiometrics()
+                }
+            }
+        }
+    }
+}
+
+enum AppTab: String, CaseIterable, Identifiable {
+    case learning = "Học Tập"
+    case ai = "AI Riêng"
+    case tasks = "Công Việc"
+    case remote = "Điều Khiển PC"
+    case modules = "Mở Rộng OTA"
+    case connection = "Drive & PC"
+
+    var id: String { rawValue }
+
+    var icon: String {
+        switch self {
+        case .learning: return "book.fill"
+        case .ai: return "sparkles"
+        case .tasks: return "checklist"
+        case .remote: return "desktopcomputer"
+        case .modules: return "square.grid.2x2.fill"
+        case .connection: return "icloud.and.arrow.down.fill"
+        }
+    }
+}
+
+struct RootContainerView: View {
+    @EnvironmentObject var appState: AppState
+    @Environment(\.horizontalSizeClass) var sizeClass
+    @State private var selectedTab: AppTab? = .learning
+
+    var body: some View {
+        if sizeClass == .regular {
+            // iPad Split-View Layout — Defaults straight to Standalone Learning Hub!
+            NavigationSplitView {
+                List(AppTab.allCases, selection: $selectedTab) { tab in
+                    Label(tab.rawValue, systemImage: tab.icon)
+                        .tag(Optional(tab))
+                }
+                .navigationTitle("Việt Dũng Hub")
+                .safeAreaInset(edge: .bottom) {
+                    ConnectionPillBar()
+                        .padding(12)
+                }
+            } detail: {
+                tabContent(selectedTab ?? .learning)
+            }
+        } else {
+            // iPhone Tab Layout
+            TabView(selection: Binding(
+                get: { selectedTab ?? .learning },
+                set: { selectedTab = $0 }
+            )) {
+                ForEach(AppTab.allCases) { tab in
+                    tabContent(tab)
+                        .tabItem {
+                            Label(tab.rawValue, systemImage: tab.icon)
+                        }
+                        .tag(tab)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func tabContent(_ tab: AppTab) -> some View {
+        switch tab {
+        case .learning:
+            LearningHubView()
+        case .ai:
+            IndependentAiStudioView()
+        case .tasks:
+            StandaloneTasksView()
+        case .remote:
+            RemoteDesktopView()
+        case .modules:
+            DynamicModulesView()
+        case .connection:
+            PairingAndSettingsView()
+        }
+    }
+}
+
+struct ConnectionPillBar: View {
+    @EnvironmentObject var appState: AppState
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Circle()
+                .fill(appState.isConnected ? Color.green : Color.blue)
+                .frame(width: 10, height: 10)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(appState.isConnected ? appState.pcName : "Chế độ Độc lập")
+                    .font(.caption.bold())
+                    .lineLimit(1)
+                Text(appState.activeRouteLabel)
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+                    .lineLimit(1)
+            }
+            Spacer()
+        }
+        .padding(10)
+        .background(.ultraThinMaterial)
+        .cornerRadius(12)
+    }
+}

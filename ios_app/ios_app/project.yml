@@ -1,0 +1,56 @@
+name: VietDungHubMobile
+options:
+  bundleIdPrefix: com.vietdunghub
+  deploymentTarget:
+    iOS: "16.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.9"
+    TARGETED_DEVICE_FAMILY: "1,2"
+    SUPPORTS_MACCATALYST: NO
+    MARKETING_VERSION: "2.0.0"
+    CURRENT_PROJECT_VERSION: "2"
+    ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+targets:
+  VietDungHubMobile:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sources
+        excludes:
+          - "Resources/**"
+      - path: Sources/Resources/standalone_seed.json
+        buildPhase: resources
+      - path: Sources/Resources/cambridge_bilingual_51k.tsv
+        buildPhase: resources
+    info:
+      path: Info.plist
+      properties:
+        CFBundleDisplayName: "Việt Dũng Hub"
+        CFBundleShortVersionString: "2.0.0"
+        CFBundleVersion: "2"
+        UILaunchScreen:
+          UIColorName: ""
+        UIRequiresFullScreen: false
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        NSCameraUsageDescription: "Quét mã QR từ Việt Dũng Hub trên máy tính để ghép đôi và nhận Khóa Giải Mã Google Drive."
+        NSFaceIDUsageDescription: "Bảo vệ ứng dụng Việt Dũng Hub và quyền điều khiển máy tính bằng Face ID / Touch ID."
+        NSLocalNetworkUsageDescription: "Kết nối trực tiếp qua Wi-Fi nội bộ và Tailscale tới máy tính Việt Dũng Hub."
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoads: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.vietdunghub.mobile
+        PRODUCT_NAME: VietDungHubMobile
+        GENERATE_INFOPLIST_FILE: NO
+        CODE_SIGNING_ALLOWED: NO
+        CODE_SIGNING_REQUIRED: NO
+        CODE_SIGN_IDENTITY: ""
