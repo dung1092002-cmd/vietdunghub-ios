@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 struct RemoteDesktopView: View {
     @EnvironmentObject var appState: AppState

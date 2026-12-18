@@ -88,7 +88,7 @@ struct RootContainerView: View {
             NavigationSplitView {
                 List(AppTab.allCases, selection: $selectedTab) { tab in
                     Label(tab.rawValue, systemImage: tab.icon)
-                        .tag(tab)
+                        .tag(Optional(tab))
                 }
                 .navigationTitle("Việt Dũng Hub")
                 .safeAreaInset(edge: .bottom) {

@@ -1,5 +1,6 @@
 import Foundation
 import UIKit
+import Combine
 
 final class MjpegStreamClient: NSObject, ObservableObject, URLSessionDataDelegate {
     @Published var currentFrame: UIImage?
