@@ -80,30 +80,55 @@ enum AppTab: String, CaseIterable, Identifiable {
 struct RootContainerView: View {
     @EnvironmentObject var appState: AppState
     @Environment(\.horizontalSizeClass) var sizeClass
-    @State private var selectedTab: AppTab? = .learning
+    @State private var selectedTab: AppTab = .learning
+    @State private var columnVisibility: NavigationSplitViewVisibility = .all
 
     var body: some View {
         if sizeClass == .regular {
-            // iPad Split-View Layout — Defaults straight to Standalone Learning Hub!
-            NavigationSplitView {
-                List(AppTab.allCases, selection: $selectedTab) { tab in
-                    Label(tab.rawValue, systemImage: tab.icon)
-                        .tag(Optional(tab))
+            // iPad Split-View Layout — Direct Button-based sidebar (100% reliable on iPadOS 16..27)
+            NavigationSplitView(columnVisibility: $columnVisibility) {
+                List {
+                    ForEach(AppTab.allCases) { tab in
+                        Button {
+                            selectedTab = tab
+                        } label: {
+                            HStack(spacing: 12) {
+                                Image(systemName: tab.icon)
+                                    .frame(width: 22)
+                                    .foregroundColor(selectedTab == tab ? .white : .blue)
+                                Text(tab.rawValue)
+                                    .font(.body.weight(selectedTab == tab ? .semibold : .regular))
+                                    .foregroundColor(selectedTab == tab ? .white : .primary)
+                                Spacer()
+                            }
+                            .padding(.vertical, 8)
+                            .padding(.horizontal, 10)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .contentShape(Rectangle())
+                            .background(
+                                RoundedRectangle(cornerRadius: 10)
+                                    .fill(selectedTab == tab ? Color.blue : Color.clear)
+                            )
+                        }
+                        .buttonStyle(.plain)
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
+                    }
                 }
+                .listStyle(.plain)
                 .navigationTitle("Việt Dũng Hub")
                 .safeAreaInset(edge: .bottom) {
                     ConnectionPillBar()
                         .padding(12)
                 }
             } detail: {
-                tabContent(selectedTab ?? .learning)
+                tabContent(selectedTab)
+                    .id(selectedTab)
             }
+            .navigationSplitViewStyle(.balanced)
         } else {
             // iPhone Tab Layout
-            TabView(selection: Binding(
-                get: { selectedTab ?? .learning },
-                set: { selectedTab = $0 }
-            )) {
+            TabView(selection: $selectedTab) {
                 ForEach(AppTab.allCases) { tab in
                     tabContent(tab)
                         .tabItem {

@@ -9,7 +9,7 @@ settings:
     TARGETED_DEVICE_FAMILY: "1,2"
     SUPPORTS_MACCATALYST: NO
     MARKETING_VERSION: "2.0.0"
-    CURRENT_PROJECT_VERSION: "2"
+    CURRENT_PROJECT_VERSION: "3"
     ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
 targets:
   VietDungHubMobile:
@@ -28,7 +28,7 @@ targets:
       properties:
         CFBundleDisplayName: "Việt Dũng Hub"
         CFBundleShortVersionString: "2.0.0"
-        CFBundleVersion: "2"
+        CFBundleVersion: "3"
         UILaunchScreen:
           UIColorName: ""
         UIRequiresFullScreen: false
